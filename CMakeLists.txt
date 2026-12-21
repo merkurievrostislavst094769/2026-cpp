@@ -14,3 +14,4 @@ enable_testing()
 
 add_subdirectory(task1_jilog)
 add_subdirectory(task2_lablog)
+add_subdirectory(task3_wavebench)

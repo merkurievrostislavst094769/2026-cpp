@@ -1,0 +1,146 @@
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include "doctest/doctest.h"
+
+#include <cmath>
+#include <vector>
+
+#include "wavebench/bench.hpp"
+
+using namespace wavebench;
+
+namespace {
+
+// Тест-локальная серийная реализация схемы (§5.2) — независимый оракул.
+std::vector<double> oracle_run(std::size_t w, std::size_t h, double rho,
+                               double gamma,
+                               const std::function<double(double, double)>& init,
+                               const std::function<double(double, double)>& init_prev,
+                               std::size_t steps) {
+  std::vector<double> uc(w * h, 0.0), up(w * h, 0.0), un(w * h, 0.0);
+  for (std::size_t i = 0; i < w; ++i) {
+    for (std::size_t j = 0; j < h; ++j) {
+      if (i == 0 || i == w - 1 || j == 0 || j == h - 1) {
+        uc[i * h + j] = 0.0;
+        up[i * h + j] = 0.0;
+      } else {
+        double x = static_cast<double>(i) / static_cast<double>(w - 1);
+        double y = static_cast<double>(j) / static_cast<double>(h - 1);
+        uc[i * h + j] = init ? init(x, y) : 0.0;
+        up[i * h + j] = init_prev ? init_prev(x, y) : uc[i * h + j];
+      }
+    }
+  }
+  double rho2 = rho * rho;
+  double g_rho = gamma * rho;
+  double g_rho2 = 2.0 * g_rho;
+  for (std::size_t s = 0; s < steps; ++s) {
+    for (std::size_t i = 1; i + 1 < w; ++i) {
+      for (std::size_t j = 1; j + 1 < h; ++j) {
+        std::size_t idx = i * h + j;
+        double c = uc[idx];
+        double p = up[idx];
+        double lap = uc[(i + 1) * h + j] + uc[(i - 1) * h + j] +
+                     uc[i * h + (j + 1)] + uc[i * h + (j - 1)] - 4.0 * c;
+        double val = 2.0 * c - p + rho2 * lap;
+        if (g_rho != 0.0) val -= g_rho2 * (c - p);
+        un[idx] = val;
+      }
+    }
+    for (std::size_t i = 0; i < w; ++i) {
+      un[i * h + 0] = 0.0;
+      un[i * h + (h - 1)] = 0.0;
+    }
+    for (std::size_t j = 0; j < h; ++j) {
+      un[0 * h + j] = 0.0;
+      un[(w - 1) * h + j] = 0.0;
+    }
+    std::swap(up, uc);
+    std::swap(uc, un);
+  }
+  return uc;
+}
+
+}  // namespace
+
+TEST_CASE("bench: config_error on bad configs") {
+  config c;
+  c.grid_w = 16;
+  c.grid_h = 12;
+  c.initial = [](double, double) { return 1.0; };
+
+  {
+    config bad = c;
+    bad.rho = 0.8;  // > 1/sqrt(2)
+    CHECK_THROWS_AS((bench(bad)), config_error);
+  }
+  {
+    config bad = c;
+    bad.grid_w = 2;
+    CHECK_THROWS_AS((bench(bad)), config_error);
+  }
+  {
+    config bad = c;
+    bad.grid_h = 2;
+    CHECK_THROWS_AS((bench(bad)), config_error);
+  }
+  {
+    config bad = c;
+    bad.initial = nullptr;
+    CHECK_THROWS_AS((bench(bad)), config_error);
+  }
+}
+
+TEST_CASE("bench: rho = 1/sqrt(2) is valid") {
+  config c;
+  c.grid_w = 16;
+  c.grid_h = 12;
+  c.rho = 1.0 / std::sqrt(2.0);
+  c.initial = [](double, double) { return 0.0; };
+  CHECK_NOTHROW((bench(c)));
+}
+
+TEST_CASE("bench: serial matches oracle bit-for-bit (16x12, 50 steps)") {
+  std::size_t w = 16, h = 12;
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = w;
+  c.grid_h = h;
+  c.rho = 0.5;
+  c.gamma = 0.0;
+  c.initial = init;
+  c.initial_prev = init;
+  bench b(c);
+  b.run(50);
+  auto oracle = oracle_run(w, h, 0.5, 0.0, init, init, 50);
+  const auto& field = b.field();
+  REQUIRE(field.size() == oracle.size());
+  // Бит-в-бит.
+  for (std::size_t i = 0; i < field.size(); ++i) {
+    CHECK(field[i] == oracle[i]);
+  }
+}
+
+TEST_CASE("bench: KP (§4.1) — 12x9, 2 steps, nodes (5,4) and (0,4)") {
+  config c;
+  c.grid_w = 12;
+  c.grid_h = 9;
+  c.rho = 0.5;
+  c.gamma = 0.0;
+  c.initial = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  c.initial_prev = c.initial;
+  bench b(c);
+  // Шаг 0: u^0[5][4].
+  CHECK(b.field()[5 * 9 + 4] == doctest::Approx(0.098982144));
+  // Шаг 1.
+  b.run(1);
+  CHECK(b.field()[5 * 9 + 4] == doctest::Approx(0.093210124));
+  // Шаг 2.
+  b.run(1);
+  CHECK(b.field()[5 * 9 + 4] == doctest::Approx(0.082002673));
+  // Узел (0, 4) — на границе, всегда 0.
+  CHECK(b.field()[0 * 9 + 4] == 0.0);
+}
