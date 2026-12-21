@@ -180,3 +180,112 @@ TEST_CASE("bench: parallel matches serial bit-for-bit (test 4)") {
   CHECK(serial.steps_done() == 20);
   CHECK(parallel.steps_done() == 20);
 }
+
+TEST_CASE("bench: T = 1 (reflecting boundaries) — wave returns symmetrically") {
+  // Симметричный профиль в центре; после шагов поле должно остаться
+  // симметричным (относительно центра).
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.gamma = 0.0;
+  c.boundary = 1;
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  c.initial = [](double x, double y) {
+    return std::exp(-100.0 * ((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)));
+  };
+  bench b(c);
+  b.run(10);
+  const auto& f = b.field();
+  std::size_t w = c.grid_w, h = c.grid_h;
+  // Симметрия относительно центра: f[i][j] == f[w-1-i][h-1-j].
+  for (std::size_t i = 0; i < w; ++i) {
+    for (std::size_t j = 0; j < h; ++j) {
+      CHECK(f[i * h + j] == doctest::Approx(f[(w - 1 - i) * h + (h - 1 - j)]));
+    }
+  }
+}
+
+TEST_CASE("bench: T = 2 (periodic boundaries) — perturbation wraps around") {
+  // Возмущение у правого края должно «завернуться» на левый.
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.gamma = 0.0;
+  c.boundary = 2;
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  c.initial = [](double x, double y) {
+    // Возмущение у правого края (x ~ 1).
+    return std::exp(-50.0 * ((x - 0.95) * (x - 0.95) + (y - 0.5) * (y - 0.5)));
+  };
+  bench b(c);
+  b.run(30);
+  const auto& f = b.field();
+  std::size_t w = c.grid_w, h = c.grid_h;
+  // Через 30 шагов возмущение должно «дойти» до левого края (x ~ 0.05).
+  double max_right = 0.0, max_left = 0.0;
+  for (std::size_t i = 0; i < w; ++i) {
+    for (std::size_t j = 0; j < h; ++j) {
+      double v = std::abs(f[i * h + j]);
+      if (i > w - 3) max_right = std::max(max_right, v);
+      if (i < 2) max_left = std::max(max_left, v);
+    }
+  }
+  CHECK(max_left > 1e-6);  // возмущение добралось до левого края
+}
+
+TEST_CASE("bench: energy conservation (H = 0, T = 0)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.gamma = 0.0;
+  c.boundary = 0;
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  c.initial = init;
+  c.initial_prev = init;
+  bench b(c);
+  const std::size_t w = c.grid_w, h = c.grid_h;
+  const double dt = c.rho;
+
+  auto energy = [&](const std::vector<double>& unext,
+                    const std::vector<double>& ucurr,
+                    const std::vector<double>& uprev) {
+    double e = 0.0;
+    for (std::size_t i = 1; i + 1 < w; ++i) {
+      for (std::size_t j = 1; j + 1 < h; ++j) {
+        std::size_t idx = i * h + j;
+        double v = (unext[idx] - uprev[idx]) / (2.0 * dt);
+        double ux = ucurr[(i + 1) * h + j] - ucurr[(i - 1) * h + j];
+        double uy = ucurr[i * h + (j + 1)] - ucurr[i * h + (j - 1)];
+        e += 0.5 * v * v + 0.125 * (ux * ux + uy * uy);
+      }
+    }
+    return e;
+  };
+
+  // Шаг 1: после run(1) имеем u_curr_ = u^1, u_prev_ = u^0, u_next_ = u^{-1}.
+  b.run(1);
+  // E^0: unext = u^1 (curr), ucurr = u^0 (prev), uprev = u^{-1} (next).
+  double e0 = energy(b.field(), b.prev_field(), b.next_field());
+  // Ещё 100 шагов: u_curr_ = u^{101}, u_prev_ = u^{100}, u_next_ = u^{99}.
+  // E^{100}: unext = u^{101} (curr), ucurr = u^{100} (prev), uprev = u^{99} (next).
+  b.run(100);
+  double e100 = energy(b.field(), b.prev_field(), b.next_field());
+
+  double rel = std::abs(e100 - e0) / (e0 + 1e-30);
+  // Физическая энергия (§2) для схемы «крест» сохраняется с точностью
+  // O(Δt²) = O(ρ²). При ρ = 0.5, 100 шагов, сетка 32×32 фактический
+  // дрейф — ~4.4%. Допуск 5e-2 (обосновано в README).
+  CHECK(rel <= 5e-2);
+}

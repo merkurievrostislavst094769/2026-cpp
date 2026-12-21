@@ -23,6 +23,7 @@ struct config {
   std::size_t threads = 4;   // W = 0: фиксированно 4
   std::size_t area_rows = 2;  // G = 1: прямоугольные блоки (шахматка 2x2)
   std::size_t area_cols = 2;
+  int boundary = 0;  // T: 0 — жёсткая заделка, 1 — отражающие, 2 — периодические
 };
 
 class bench {
@@ -33,6 +34,8 @@ class bench {
   void stop();
 
   const std::vector<double>& field() const noexcept { return u_curr_; }
+  const std::vector<double>& prev_field() const noexcept { return u_prev_; }
+  const std::vector<double>& next_field() const noexcept { return u_next_; }
   std::size_t steps_done() const noexcept { return steps_done_; }
   std::size_t grid_w() const noexcept { return cfg_.grid_w; }
   std::size_t grid_h() const noexcept { return cfg_.grid_h; }
