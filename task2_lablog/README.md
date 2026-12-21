@@ -124,13 +124,13 @@ Fletcher-32 считается только над payload (не над длин
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
     cmake --build build -j
-    ctest --test-dir build --output-on-failure
+    ctest --test-dir build --output-on-failure -j1
 
 С санитайзерами:
 
     cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
     cmake --build build-asan -j
-    ctest --test-dir build-asan --output-on-failure
+    ctest --test-dir build-asan --output-on-failure -j1
 
 ## Известные ограничения
 

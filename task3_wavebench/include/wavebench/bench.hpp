@@ -41,12 +41,24 @@ class bench {
   void run(std::size_t max_steps);
   void stop();
 
-  const std::vector<double>& field() const noexcept { return u_curr_; }
-  const std::vector<double>& prev_field() const noexcept { return u_prev_; }
-  const std::vector<double>& next_field() const noexcept { return u_next_; }
-  std::size_t steps_done() const noexcept { return steps_done_; }
-  std::size_t grid_w() const noexcept { return cfg_.grid_w; }
-  std::size_t grid_h() const noexcept { return cfg_.grid_h; }
+  const std::vector<double>& field() const noexcept {
+    return u_curr_;
+  }
+  const std::vector<double>& prev_field() const noexcept {
+    return u_prev_;
+  }
+  const std::vector<double>& next_field() const noexcept {
+    return u_next_;
+  }
+  std::size_t steps_done() const noexcept {
+    return steps_done_;
+  }
+  std::size_t grid_w() const noexcept {
+    return cfg_.grid_w;
+  }
+  std::size_t grid_h() const noexcept {
+    return cfg_.grid_h;
+  }
 
   // Снимок кадра (§3.4) в файл.
   void snapshot(const std::string& file) const;

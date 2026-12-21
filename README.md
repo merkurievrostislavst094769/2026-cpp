@@ -108,7 +108,7 @@
 
 ### Запуск тестов
 
-    ctest --test-dir build --output-on-failure
+    ctest --test-dir build --output-on-failure -j1
 
 ### Сборка Release
 

@@ -1,13 +1,12 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-#include "doctest/doctest.h"
-
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
-#include <cmath>
 #include <thread>
 #include <vector>
 
+#include "doctest/doctest.h"
 #include "wavebench/bench.hpp"
 
 using namespace wavebench;
@@ -15,8 +14,7 @@ using namespace wavebench;
 namespace {
 
 // Тест-локальная серийная реализация схемы (§5.2) — независимый оракул.
-std::vector<double> oracle_run(std::size_t w, std::size_t h, double rho,
-                               double gamma,
+std::vector<double> oracle_run(std::size_t w, std::size_t h, double rho, double gamma,
                                const std::function<double(double, double)>& init,
                                const std::function<double(double, double)>& init_prev,
                                std::size_t steps) {
@@ -43,8 +41,8 @@ std::vector<double> oracle_run(std::size_t w, std::size_t h, double rho,
         std::size_t idx = i * h + j;
         double c = uc[idx];
         double p = up[idx];
-        double lap = uc[(i + 1) * h + j] + uc[(i - 1) * h + j] +
-                     uc[i * h + (j + 1)] + uc[i * h + (j - 1)] - 4.0 * c;
+        double lap = uc[(i + 1) * h + j] + uc[(i - 1) * h + j] + uc[i * h + (j + 1)] +
+                     uc[i * h + (j - 1)] - 4.0 * c;
         double val = 2.0 * c - p + rho2 * lap;
         if (g_rho != 0.0) val -= g_rho2 * (c - p);
         un[idx] = val;
@@ -105,9 +103,7 @@ TEST_CASE("bench: rho = 1/sqrt(2) is valid") {
 
 TEST_CASE("bench: serial matches oracle bit-for-bit (16x12, 50 steps)") {
   std::size_t w = 16, h = 12;
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = w;
   c.grid_h = h;
@@ -132,9 +128,7 @@ TEST_CASE("bench: KP (§4.1) — 12x9, 2 steps, nodes (5,4) and (0,4)") {
   c.grid_h = 9;
   c.rho = 0.5;
   c.gamma = 0.0;
-  c.initial = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  c.initial = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   c.initial_prev = c.initial;
   bench b(c);
   // Шаг 0: u^0[5][4].
@@ -150,9 +144,7 @@ TEST_CASE("bench: KP (§4.1) — 12x9, 2 steps, nodes (5,4) and (0,4)") {
 }
 
 TEST_CASE("bench: parallel matches serial bit-for-bit (test 4)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   const std::size_t w = 64, h = 48;
   config c;
   c.grid_w = w;
@@ -244,9 +236,7 @@ TEST_CASE("bench: T = 2 (periodic boundaries) — perturbation wraps around") {
 }
 
 TEST_CASE("bench: energy conservation (H = 0, T = 0)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 32;
   c.grid_h = 32;
@@ -262,8 +252,7 @@ TEST_CASE("bench: energy conservation (H = 0, T = 0)") {
   const std::size_t w = c.grid_w, h = c.grid_h;
   const double dt = c.rho;
 
-  auto energy = [&](const std::vector<double>& unext,
-                    const std::vector<double>& ucurr,
+  auto energy = [&](const std::vector<double>& unext, const std::vector<double>& ucurr,
                     const std::vector<double>& uprev) {
     double e = 0.0;
     for (std::size_t i = 1; i + 1 < w; ++i) {
@@ -295,9 +284,7 @@ TEST_CASE("bench: energy conservation (H = 0, T = 0)") {
 }
 
 TEST_CASE("bench: stop() from another thread — run returns") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 64;
   c.grid_h = 64;
@@ -320,9 +307,7 @@ TEST_CASE("bench: stop() from another thread — run returns") {
 }
 
 TEST_CASE("bench: NaN injection -> numerics_error (test 12)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 32;
   c.grid_h = 32;
@@ -347,9 +332,7 @@ TEST_CASE("bench: NaN injection -> numerics_error (test 12)") {
 }
 
 TEST_CASE("bench: C8 — threads/areas mismatch, no deadlock") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 32;
   c.grid_h = 32;
@@ -375,9 +358,7 @@ TEST_CASE("bench: C8 — threads/areas mismatch, no deadlock") {
 }
 
 TEST_CASE("snapshot: round-trip and unknown version (test 15)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 16;
   c.grid_h = 12;
@@ -397,21 +378,19 @@ TEST_CASE("snapshot: round-trip and unknown version (test 15)") {
   // Читаем файл и проверяем заголовок + данные.
   std::ifstream in(path, std::ios::binary);
   REQUIRE(in.good());
-  std::string data((std::istreambuf_iterator<char>(in)),
-                   std::istreambuf_iterator<char>());
+  std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   REQUIRE(data.size() >= 20);
   // Магия WBCH.
   CHECK(data.substr(0, 4) == "WBCH");
   // Версия = 1 (LE).
   auto get_u32 = [](const std::string& s, std::size_t off) {
-    return static_cast<std::uint32_t>(
-        static_cast<unsigned char>(s[off]) |
-        (static_cast<unsigned char>(s[off + 1]) << 8) |
-        (static_cast<unsigned char>(s[off + 2]) << 16) |
-        (static_cast<unsigned char>(s[off + 3]) << 24));
+    return static_cast<std::uint32_t>(static_cast<unsigned char>(s[off]) |
+                                      (static_cast<unsigned char>(s[off + 1]) << 8) |
+                                      (static_cast<unsigned char>(s[off + 2]) << 16) |
+                                      (static_cast<unsigned char>(s[off + 3]) << 24));
   };
   CHECK(get_u32(data, 4) == 1);
-  CHECK(get_u32(data, 8) == 16);  // grid_w
+  CHECK(get_u32(data, 8) == 16);   // grid_w
   CHECK(get_u32(data, 12) == 12);  // grid_h
   CHECK(get_u32(data, 16) == 5);   // steps_done
   // Размер данных: 16*12*8 = 1536. Всего: 20 + 1536 = 1556.
@@ -444,9 +423,7 @@ TEST_CASE("snapshot: round-trip and unknown version (test 15)") {
 }
 
 TEST_CASE("bench: stress — 8 threads, many areas, no races (test 17)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   // Параметры стресса: по умолчанию умеренные (128x128, 500 шагов).
   // Полный стресс (§6.1: 512x512, 2000 шагов) — запускается вручную под TSan.
   const std::size_t w = 128, h = 128;
@@ -472,9 +449,7 @@ TEST_CASE("bench: stress — 8 threads, many areas, no races (test 17)") {
 }
 
 TEST_CASE("bench: area count mismatch — no deadlock (test 13)") {
-  auto init = [](double x, double y) {
-    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
-  };
+  auto init = [](double x, double y) { return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y); };
   config c;
   c.grid_w = 32;
   c.grid_h = 32;

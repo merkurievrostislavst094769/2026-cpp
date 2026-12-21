@@ -1,9 +1,9 @@
 #include "wavebench/bench.hpp"
 
 #include <cmath>
-#include <limits>
 #include <cstdio>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -32,8 +32,7 @@ bench::bench(config cfg) : cfg_(std::move(cfg)) {
 
   for (std::size_t i = 0; i < w; ++i) {
     for (std::size_t j = 0; j < h; ++j) {
-      if (cfg_.boundary == 0 &&
-          (i == 0 || i == w - 1 || j == 0 || j == h - 1)) {
+      if (cfg_.boundary == 0 && (i == 0 || i == w - 1 || j == 0 || j == h - 1)) {
         u_curr_[i * h + j] = 0.0;
         u_prev_[i * h + j] = 0.0;
       } else {
@@ -81,18 +80,21 @@ void bench::step_serial() {
       i = i % w;
       j = j % h;
     } else if (cfg_.boundary == 1) {
-      if (i == static_cast<std::size_t>(-1)) i = 1;
-      else if (i == w) i = w - 2;
-      if (j == static_cast<std::size_t>(-1)) j = 1;
-      else if (j == h) j = h - 2;
+      if (i == static_cast<std::size_t>(-1))
+        i = 1;
+      else if (i == w)
+        i = w - 2;
+      if (j == static_cast<std::size_t>(-1))
+        j = 1;
+      else if (j == h)
+        j = h - 2;
     }
     return i * h + j;
   };
 
   for (std::size_t i = 0; i < w; ++i) {
     for (std::size_t j = 0; j < h; ++j) {
-      if (cfg_.boundary == 0 &&
-          (i == 0 || i == w - 1 || j == 0 || j == h - 1)) {
+      if (cfg_.boundary == 0 && (i == 0 || i == w - 1 || j == 0 || j == h - 1)) {
         u_next_[i * h + j] = 0.0;
         continue;
       }
@@ -100,15 +102,10 @@ void bench::step_serial() {
       double uc = u_curr_[idx_c];
       double up = u_prev_[idx_c];
       std::size_t idx_ip = idx_of(i + 1, j);
-      std::size_t idx_im = (i == 0 && cfg_.boundary == 1)
-                               ? idx_of(1, j)
-                               : idx_of(i - 1, j);
+      std::size_t idx_im = (i == 0 && cfg_.boundary == 1) ? idx_of(1, j) : idx_of(i - 1, j);
       std::size_t idx_jp = idx_of(i, j + 1);
-      std::size_t idx_jm = (j == 0 && cfg_.boundary == 1)
-                               ? idx_of(i, 1)
-                               : idx_of(i, j - 1);
-      double lap = u_curr_[idx_ip] + u_curr_[idx_im] + u_curr_[idx_jp] +
-                   u_curr_[idx_jm] - 4.0 * uc;
+      std::size_t idx_jm = (j == 0 && cfg_.boundary == 1) ? idx_of(i, 1) : idx_of(i, j - 1);
+      double lap = u_curr_[idx_ip] + u_curr_[idx_im] + u_curr_[idx_jp] + u_curr_[idx_jm] - 4.0 * uc;
       double val = 2.0 * uc - up + rho2 * lap;
       if (g_rho != 0.0) val -= g_rho2 * (uc - up);
       u_next_[idx_c] = val;
@@ -141,9 +138,8 @@ void bench::compute_area(std::size_t area_row, std::size_t area_col) {
       std::size_t idx = i * h + j;
       double uc = u_curr_[idx];
       double up = u_prev_[idx];
-      double lap = u_curr_[(i + 1) * h + j] + u_curr_[(i - 1) * h + j] +
-                   u_curr_[i * h + (j + 1)] + u_curr_[i * h + (j - 1)] -
-                   4.0 * uc;
+      double lap = u_curr_[(i + 1) * h + j] + u_curr_[(i - 1) * h + j] + u_curr_[i * h + (j + 1)] +
+                   u_curr_[i * h + (j - 1)] - 4.0 * uc;
       double val = 2.0 * uc - up + rho2 * lap;
       if (g_rho != 0.0) val -= g_rho2 * (uc - up);
       u_next_[idx] = val;
@@ -169,8 +165,7 @@ void bench::check_nan_after_step(std::size_t step) {
     std::size_t i = cfg_.inject_nan_i;
     std::size_t j = cfg_.inject_nan_j;
     if (i < cfg_.grid_w && j < cfg_.grid_h) {
-      u_curr_[i * cfg_.grid_h + j] =
-          std::numeric_limits<double>::quiet_NaN();
+      u_curr_[i * cfg_.grid_h + j] = std::numeric_limits<double>::quiet_NaN();
     }
   }
   // Проверяем поле на NaN/Inf.
@@ -208,19 +203,18 @@ void bench::step_parallel(std::size_t max_steps) {
   std::vector<std::jthread> workers;
   workers.reserve(W);
   for (std::size_t t = 0; t < W; ++t) {
-    workers.emplace_back(
-        [this, t, W, total_areas, cols, max_steps, &barrier]() {
-          for (std::size_t s = 0; s < max_steps; ++s) {
-            for (std::size_t a = t; a < total_areas; a += W) {
-              std::size_t ar = a / cols;
-              std::size_t ac = a % cols;
-              compute_area(ar, ac);
-            }
-            barrier.arrive_and_wait();
-            // Все выходят синхронно после барьера.
-            if (stop_.load() || nan_detected_.load()) break;
-          }
-        });
+    workers.emplace_back([this, t, W, total_areas, cols, max_steps, &barrier]() {
+      for (std::size_t s = 0; s < max_steps; ++s) {
+        for (std::size_t a = t; a < total_areas; a += W) {
+          std::size_t ar = a / cols;
+          std::size_t ac = a % cols;
+          compute_area(ar, ac);
+        }
+        barrier.arrive_and_wait();
+        // Все выходят синхронно после барьера.
+        if (stop_.load() || nan_detected_.load()) break;
+      }
+    });
   }
   for (auto& th : workers) th.join();
 }
@@ -250,12 +244,13 @@ void bench::run(std::size_t max_steps) {
     }
   }
   if (nan_detected_.load()) {
-    throw numerics_error("wavebench: NaN/Inf detected", nan_area_, nan_step_,
-                         nan_i_, nan_j_);
+    throw numerics_error("wavebench: NaN/Inf detected", nan_area_, nan_step_, nan_i_, nan_j_);
   }
 }
 
-void bench::stop() { stop_.store(true); }
+void bench::stop() {
+  stop_.store(true);
+}
 
 void bench::snapshot(const std::string& file) const {
   std::ofstream out(file, std::ios::binary | std::ios::trunc);
