@@ -1,5 +1,4 @@
 #include "doctest/doctest.h"
-
 #include "jilog/parser.hpp"
 #include "jilog/writer.hpp"
 
@@ -68,8 +67,7 @@ TEST_CASE("oracle: compact outputs are byte-exact (strings & UTF-8)") {
   // 12. простая строка
   CHECK(compact("\"abc\"") == std::string("\"abc\"\n"));
   // 13. эскейпы: \n \t \\ \"
-  CHECK(compact("\"a\\nb\\tc\\\\d\\\"e\"") ==
-        std::string("\"a\\nb\\tc\\\\d\\\"e\"\n"));
+  CHECK(compact("\"a\\nb\\tc\\\\d\\\"e\"") == std::string("\"a\\nb\\tc\\\\d\\\"e\"\n"));
   // 14. \/ не эскейпится (g6)
   CHECK(compact("\"\\/\"") == std::string("\"/\"\n"));
   // 15. \u0041 -> A
@@ -77,10 +75,10 @@ TEST_CASE("oracle: compact outputs are byte-exact (strings & UTF-8)") {
   // 16. не-ASCII: é = U+00E9 = байты C3 A9, D = 0 -> как есть
   CHECK(compact("\"\\u00e9\"") == std::string("\"\xC3\xA9\"\n"));
   // 17. ° = U+00B0 = C2 B0
-  CHECK(compact("\"\\u00b0C\"") == std::string("\"\xC2\xB0" "C\"\n"));
+  CHECK(compact("\"\\u00b0C\"") == std::string("\"\xC2\xB0"
+                                               "C\"\n"));
   // 18. суррогатная пара U+1F600 = F0 9F 98 80
-  CHECK(compact("\"\\uD83D\\uDE00\"") ==
-        std::string("\"\xF0\x9F\x98\x80\"\n"));
+  CHECK(compact("\"\\uD83D\\uDE00\"") == std::string("\"\xF0\x9F\x98\x80\"\n"));
   // 19. управляющий символ U+0001 -> \u0001
   CHECK(compact("\"\\u0001\"") == std::string("\"\\u0001\"\n"));
 }
@@ -91,11 +89,9 @@ TEST_CASE("oracle: pretty outputs are byte-exact") {
   // 21. отступная таблица
   CHECK(pretty("{\"a\":1}") == std::string("{\n  \"a\": 1\n}\n"));
   // 22. вложенность
-  CHECK(pretty("{\"a\":[1,2]}") ==
-        std::string("{\n  \"a\": [\n    1,\n    2\n  ]\n}\n"));
+  CHECK(pretty("{\"a\":[1,2]}") == std::string("{\n  \"a\": [\n    1,\n    2\n  ]\n}\n"));
   // 23. пустые контейнеры в pretty — без переноса
-  CHECK(pretty("{\"a\":[],\"b\":{}}") ==
-        std::string("{\n  \"a\": [],\n  \"b\": {}\n}\n"));
+  CHECK(pretty("{\"a\":[],\"b\":{}}") == std::string("{\n  \"a\": [],\n  \"b\": {}\n}\n"));
 }
 
 // -------------------- Вход -> точная координата ошибки --------------------
@@ -104,8 +100,7 @@ TEST_CASE("oracle: error coordinates (part 1)") {
   // 24. недопустимый символ '/' в строке 1, столбец 1
   {
     auto msg = parse_error("// comment");
-    CHECK(msg ==
-          "ЖИ-1: строка 1, столбец 1: недопустимый символ");
+    CHECK(msg == "ЖИ-1: строка 1, столбец 1: недопустимый символ");
   }
   // 25. ведущий ноль: "01" -> ошибка на столбце 2 (второй символ)
   {
@@ -194,7 +189,9 @@ TEST_CASE("oracle: §5.3 column counts codepoints, not bytes") {
   // Строка: "é" (2 байта), потом недопустимый символ вне строки.
   // В кодовых позициях: é на столбце 1 (занимает 1 позицию),
   // следующий символ — столбец 2 (а не 3).
-  std::string input = "\xC3\xA9" "!";
+  std::string input =
+      "\xC3\xA9"
+      "!";
   auto msg = parse_error(input);
   // é вне строки — недопустимый символ на столбце 1.
   CHECK(msg.find("строка 1, столбец 1") != std::string::npos);
@@ -235,4 +232,22 @@ TEST_CASE("oracle: §5.3 max_depth applies to tables too") {
   CHECK_NOTHROW(r.parse("{\"a\":{\"b\":1}}"));
   // Глубина 3: {"a": {"b": {"c": 1}}} — превышение
   CHECK_THROWS_AS(r.parse("{\"a\":{\"b\":{\"c\":1}}}"), syntax_error);
+}
+
+// -------------------- C5: поиск ключа, 100 000 ключей --------------------
+
+TEST_CASE("C5: table with 100000 keys, lookup works") {
+  std::vector<std::pair<std::string, jilog::node>> entries;
+  entries.reserve(100000);
+  for (int i = 0; i < 100000; ++i) {
+    entries.emplace_back("k" + std::to_string(i), jilog::node(std::int64_t(i)));
+  }
+  jilog::node table = jilog::node::make_table(std::move(entries));
+  CHECK(table.size() == 100000);
+  // Поиск существующих ключей.
+  CHECK(table["k0"].as_int() == 0);
+  CHECK(table["k99999"].as_int() == 99999);
+  CHECK(table["k50000"].as_int() == 50000);
+  // Поиск отсутствующего ключа — type_error.
+  CHECK_THROWS_AS(table["nope"], jilog::type_error);
 }

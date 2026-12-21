@@ -18,13 +18,27 @@ void writer::dump_string(const std::string& s, std::string& out) const {
   out.push_back('"');
   for (unsigned char c : s) {
     switch (c) {
-      case '"': out += "\\\""; break;
-      case '\\': out += "\\\\"; break;
-      case '\b': out += "\\b"; break;
-      case '\f': out += "\\f"; break;
-      case '\n': out += "\\n"; break;
-      case '\r': out += "\\r"; break;
-      case '\t': out += "\\t"; break;
+      case '"':
+        out += "\\\"";
+        break;
+      case '\\':
+        out += "\\\\";
+        break;
+      case '\b':
+        out += "\\b";
+        break;
+      case '\f':
+        out += "\\f";
+        break;
+      case '\n':
+        out += "\\n";
+        break;
+      case '\r':
+        out += "\\r";
+        break;
+      case '\t':
+        out += "\\t";
+        break;
       default:
         if (c < 0x20) {
           char buf[7];
@@ -77,9 +91,8 @@ void writer::dump_number_double(double v, std::string& out) const {
   auto dot = s.find('.');
   if (dot != std::string::npos) {
     auto epos = s.find_first_of("eE", dot);
-    std::string frac = (epos == std::string::npos)
-                           ? s.substr(dot + 1)
-                           : s.substr(dot + 1, epos - dot - 1);
+    std::string frac =
+        (epos == std::string::npos) ? s.substr(dot + 1) : s.substr(dot + 1, epos - dot - 1);
     while (frac.size() > 1 && frac.back() == '0') frac.pop_back();
     std::string prefix = s.substr(0, dot + 1);
     std::string suffix = (epos == std::string::npos) ? "" : s.substr(epos);
@@ -88,8 +101,7 @@ void writer::dump_number_double(double v, std::string& out) const {
   out += s;
 }
 
-void writer::dump_list(const node& n, std::string& out,
-                       std::size_t depth) const {
+void writer::dump_list(const node& n, std::string& out, std::size_t depth) const {
   // Узнать размер списка: через operator[] до исключения.
   // Лучше — через отдельный метод, но пока так: пробуем индексы.
   // В node нет size() для списка — добавим через итерацию по индексам
@@ -123,8 +135,7 @@ void writer::dump_list(const node& n, std::string& out,
   out.push_back(']');
 }
 
-void writer::dump_table(const node& n, std::string& out,
-                        std::size_t depth) const {
+void writer::dump_table(const node& n, std::string& out, std::size_t depth) const {
   out.push_back('{');
   // В node нет прямого доступа к парам — нужно добавить метод.
   // Пока используем обход через известные ключи невозможно;
@@ -153,8 +164,7 @@ void writer::dump_table(const node& n, std::string& out,
   out.push_back('}');
 }
 
-void writer::dump_value(const node& n, std::string& out,
-                        std::size_t depth) const {
+void writer::dump_value(const node& n, std::string& out, std::size_t depth) const {
   switch (n.get_kind()) {
     case node::kind::blank:
       out += "null";

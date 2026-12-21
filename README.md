@@ -63,7 +63,26 @@
 
 ### Асимптотика поиска ключа в таблице (C5)
 
-Будет указана после выбора представления узла.
+Представление таблицы: `std::vector<std::pair<std::string, node>>` (порядок вставки, C6) + `std::map<std::string, std::size_t>` (индекс ключ → позиция в векторе).
+
+- Поиск ключа: **O(log n)** (через `std::map`).
+- Вставка: O(log n) на добавление в `std::map`, O(1) амортизированно на `push_back` в вектор.
+- Копирование таблицы: O(n log n) из-за перестроения индекса.
+- Порядок обхода при записи: порядок вставки (по вектору), C6.
+
+Покрыто тестом `C5: table with 100000 keys, lookup works` в `task1_jilog/tests/test_oracle.cpp`.
+
+### Представление узла (C4)
+
+`node` содержит `std::variant` с альтернативами:
+- `std::monostate` — blank (null);
+- `bool` — flag;
+- `std::variant<std::int64_t, double>` — number (A = 0: два типа);
+- `std::string` — text;
+- `std::vector<node>` — list;
+- `std::vector<std::pair<std::string, node>>` — table (порядок вставки).
+
+Владение — через `std::variant` и `std::vector` (RAII, без сырых указателей и ручных буферов). При перемещении `node` источник сбрасывается в blank (контракт C1).
 
 ### Известные ограничения
 

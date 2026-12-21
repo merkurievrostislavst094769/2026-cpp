@@ -1,11 +1,10 @@
-#include "doctest/doctest.h"
-
-#include "jilog/parser.hpp"
-#include "jilog/writer.hpp"
-
 #include <cstdint>
 #include <random>
 #include <string>
+
+#include "doctest/doctest.h"
+#include "jilog/parser.hpp"
+#include "jilog/writer.hpp"
 
 using jilog::reader;
 using jilog::syntax_error;

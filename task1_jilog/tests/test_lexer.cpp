@@ -1,5 +1,4 @@
 #include "doctest/doctest.h"
-
 #include "jilog/lexer.hpp"
 
 using jilog::lexer;
@@ -83,12 +82,30 @@ TEST_CASE("lexer: numbers A = 0 (int vs double)") {
 }
 
 TEST_CASE("lexer: invalid numbers") {
-  { lexer lx("01"); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("1."); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx(".5"); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("1e"); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("+1"); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("1e400"); CHECK_THROWS_AS(lx.next(), syntax_error); }
+  {
+    lexer lx("01");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("1.");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx(".5");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("1e");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("+1");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("1e400");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
 }
 
 TEST_CASE("lexer: 1e-400 underflow -> 0.0, no error") {
@@ -129,12 +146,30 @@ TEST_CASE("lexer: surrogate pair -> single codepoint") {
 }
 
 TEST_CASE("lexer: invalid escapes and surrogates") {
-  { lexer lx("\"\\uD83D\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("\"\\uDE00\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("\"\\uDE00\\uD83D\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("\"\\u12\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("\"\\x41\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
-  { lexer lx("\"\\uD83D\\u0041\""); CHECK_THROWS_AS(lx.next(), syntax_error); }
+  {
+    lexer lx("\"\\uD83D\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("\"\\uDE00\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("\"\\uDE00\\uD83D\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("\"\\u12\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("\"\\x41\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
+  {
+    lexer lx("\"\\uD83D\\u0041\"");
+    CHECK_THROWS_AS(lx.next(), syntax_error);
+  }
 }
 
 TEST_CASE("lexer: string with \\u0000 and raw LF inside") {

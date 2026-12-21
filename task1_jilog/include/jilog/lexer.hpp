@@ -29,7 +29,7 @@ enum class token_kind {
 struct token {
   token_kind kind = token_kind::end_of_input;
   position pos{};
-  std::string text;       // для string и identifier
+  std::string text;  // для string и identifier
   std::int64_t int_value = 0;
   double double_value = 0.0;
 };
@@ -42,7 +42,7 @@ class lexer {
 
  private:
   std::string_view text_;
-  std::size_t pos_ = 0;       // байтовый индекс в text_
+  std::size_t pos_ = 0;  // байтовый индекс в text_
   std::size_t line_ = 1;
   std::size_t column_ = 1;
 
@@ -76,8 +76,7 @@ class lexer {
   token read_identifier(position start);
 
   // Разбор литерала null/true/false. Возвращает true, если распознан.
-  bool try_read_literal(const char* lit, token_kind kind, position start,
-                        token& out);
+  bool try_read_literal(const char* lit, token_kind kind, position start, token& out);
 };
 
 }  // namespace jilog

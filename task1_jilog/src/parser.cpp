@@ -11,8 +11,8 @@ namespace jilog {
 namespace {
 
 std::string diag(position p, const std::string& reason) {
-  return "ЖИ-1: строка " + std::to_string(p.line) + ", столбец " +
-         std::to_string(p.column) + ": " + reason;
+  return "ЖИ-1: строка " + std::to_string(p.line) + ", столбец " + std::to_string(p.column) + ": " +
+         reason;
 }
 
 }  // namespace

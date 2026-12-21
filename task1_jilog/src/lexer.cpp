@@ -14,14 +14,15 @@ namespace {
 // Шаблон диагностики §4.8:
 // ЖИ-1: строка L, столбец C: <короткая причина>
 std::string make_diag(position p, const std::string& reason) {
-  return "ЖИ-1: строка " + std::to_string(p.line) + ", столбец " +
-         std::to_string(p.column) + ": " + reason;
+  return "ЖИ-1: строка " + std::to_string(p.line) + ", столбец " + std::to_string(p.column) + ": " +
+         reason;
 }
 
-bool is_digit(unsigned char c) { return c >= '0' && c <= '9'; }
+bool is_digit(unsigned char c) {
+  return c >= '0' && c <= '9';
+}
 bool is_hex(unsigned char c) {
-  return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
-         (c >= 'A' && c <= 'F');
+  return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
 bool is_ident_start(unsigned char c) {
   return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
@@ -145,13 +146,11 @@ token lexer::read_identifier(position start) {
   return t;
 }
 
-bool lexer::try_read_literal(const char* lit, token_kind kind, position start,
-                             token& out) {
+bool lexer::try_read_literal(const char* lit, token_kind kind, position start, token& out) {
   std::size_t len = std::strlen(lit);
   if (pos_ + len > text_.size()) return false;
   for (std::size_t i = 0; i < len; ++i) {
-    if (static_cast<unsigned char>(text_[pos_ + i]) !=
-        static_cast<unsigned char>(lit[i])) {
+    if (static_cast<unsigned char>(text_[pos_ + i]) != static_cast<unsigned char>(lit[i])) {
       return false;
     }
   }
@@ -186,14 +185,38 @@ token lexer::read_string(position start) {
       }
       unsigned char e = peek();
       switch (e) {
-        case '"': result.push_back('"'); advance_byte(); break;
-        case '\\': result.push_back('\\'); advance_byte(); break;
-        case '/': result.push_back('/'); advance_byte(); break;
-        case 'b': result.push_back('\b'); advance_byte(); break;
-        case 'f': result.push_back('\f'); advance_byte(); break;
-        case 'n': result.push_back('\n'); advance_byte(); break;
-        case 'r': result.push_back('\r'); advance_byte(); break;
-        case 't': result.push_back('\t'); advance_byte(); break;
+        case '"':
+          result.push_back('"');
+          advance_byte();
+          break;
+        case '\\':
+          result.push_back('\\');
+          advance_byte();
+          break;
+        case '/':
+          result.push_back('/');
+          advance_byte();
+          break;
+        case 'b':
+          result.push_back('\b');
+          advance_byte();
+          break;
+        case 'f':
+          result.push_back('\f');
+          advance_byte();
+          break;
+        case 'n':
+          result.push_back('\n');
+          advance_byte();
+          break;
+        case 'r':
+          result.push_back('\r');
+          advance_byte();
+          break;
+        case 't':
+          result.push_back('\t');
+          advance_byte();
+          break;
         case 'u': {
           advance_byte();  // 'u'
           auto read_hex4 = [&]() -> char32_t {
@@ -210,16 +233,14 @@ token lexer::read_string(position start) {
           char32_t cp = read_hex4();
           if (cp >= 0xD800 && cp <= 0xDBFF) {
             // Ожидаем пару \uDC00..\uDFFF.
-            if (pos_ + 1 < text_.size() && text_[pos_] == '\\' &&
-                text_[pos_ + 1] == 'u') {
+            if (pos_ + 1 < text_.size() && text_[pos_] == '\\' && text_[pos_ + 1] == 'u') {
               advance_byte();  // '\'
               advance_byte();  // 'u'
               char32_t lo = read_hex4();
               if (lo < 0xDC00 || lo > 0xDFFF) {
                 fail("ожидалась младшая суррогатная пара");
               }
-              char32_t full =
-                  0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+              char32_t full = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
               // Закодировать full в UTF-8.
               if (full <= 0x7F) {
                 result.push_back(static_cast<char>(full));
@@ -228,15 +249,12 @@ token lexer::read_string(position start) {
                 result.push_back(static_cast<char>(0x80 | (full & 0x3F)));
               } else if (full <= 0xFFFF) {
                 result.push_back(static_cast<char>(0xE0 | (full >> 12)));
-                result.push_back(
-                    static_cast<char>(0x80 | ((full >> 6) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | ((full >> 6) & 0x3F)));
                 result.push_back(static_cast<char>(0x80 | (full & 0x3F)));
               } else {
                 result.push_back(static_cast<char>(0xF0 | (full >> 18)));
-                result.push_back(
-                    static_cast<char>(0x80 | ((full >> 12) & 0x3F)));
-                result.push_back(
-                    static_cast<char>(0x80 | ((full >> 6) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | ((full >> 12) & 0x3F)));
+                result.push_back(static_cast<char>(0x80 | ((full >> 6) & 0x3F)));
                 result.push_back(static_cast<char>(0x80 | (full & 0x3F)));
               }
             } else {
@@ -395,14 +413,29 @@ token lexer::next() {
   unsigned char c = peek();
 
   switch (c) {
-    case '{': advance_byte(); return token{token_kind::lbrace, start};
-    case '}': advance_byte(); return token{token_kind::rbrace, start};
-    case '[': advance_byte(); return token{token_kind::lbracket, start};
-    case ']': advance_byte(); return token{token_kind::rbracket, start};
-    case ':': advance_byte(); return token{token_kind::colon, start};
-    case ',': advance_byte(); return token{token_kind::comma, start};
-    case '"': advance_byte(); return read_string(start);
-    default: break;
+    case '{':
+      advance_byte();
+      return token{token_kind::lbrace, start};
+    case '}':
+      advance_byte();
+      return token{token_kind::rbrace, start};
+    case '[':
+      advance_byte();
+      return token{token_kind::lbracket, start};
+    case ']':
+      advance_byte();
+      return token{token_kind::rbracket, start};
+    case ':':
+      advance_byte();
+      return token{token_kind::colon, start};
+    case ',':
+      advance_byte();
+      return token{token_kind::comma, start};
+    case '"':
+      advance_byte();
+      return read_string(start);
+    default:
+      break;
   }
 
   if (c == '-' || is_digit(c)) {

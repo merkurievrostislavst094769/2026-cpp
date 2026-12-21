@@ -1,5 +1,4 @@
 #include "doctest/doctest.h"
-
 #include "jilog/parser.hpp"
 
 using jilog::node;

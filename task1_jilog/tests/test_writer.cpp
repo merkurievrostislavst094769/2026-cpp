@@ -1,5 +1,4 @@
 #include "doctest/doctest.h"
-
 #include "jilog/parser.hpp"
 #include "jilog/writer.hpp"
 
@@ -90,9 +89,19 @@ TEST_CASE("writer: table order preserved") {
 
 TEST_CASE("writer: round-trip") {
   const char* cases[] = {
-      "null", "true", "false", "42", "3.14", "\"hello\"",
-      "[]", "[1,2,3]", "{}", "{\"a\":1}", "{\"a\":[1,2],\"b\":null}",
-      "[[1],[2]]", "{\"x\":{\"y\":1}}",
+      "null",
+      "true",
+      "false",
+      "42",
+      "3.14",
+      "\"hello\"",
+      "[]",
+      "[1,2,3]",
+      "{}",
+      "{\"a\":1}",
+      "{\"a\":[1,2],\"b\":null}",
+      "[[1],[2]]",
+      "{\"x\":{\"y\":1}}",
   };
   for (const char* c : cases) {
     reader r;
