@@ -1,7 +1,9 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest/doctest.h"
 
+#include <chrono>
 #include <cmath>
+#include <thread>
 #include <vector>
 
 #include "wavebench/bench.hpp"
@@ -288,4 +290,84 @@ TEST_CASE("bench: energy conservation (H = 0, T = 0)") {
   // O(Δt²) = O(ρ²). При ρ = 0.5, 100 шагов, сетка 32×32 фактический
   // дрейф — ~4.4%. Допуск 5e-2 (обосновано в README).
   CHECK(rel <= 5e-2);
+}
+
+TEST_CASE("bench: stop() from another thread — run returns") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 64;
+  c.grid_h = 64;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+  c.threads = 4;
+  c.area_rows = 2;
+  c.area_cols = 2;
+  bench b(c);
+  // Запускаем в отдельном потоке, через небольшую задержку — stop().
+  std::thread stopper([&b]() {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    b.stop();
+  });
+  // Большой лимит — но stop() должен прервать раньше.
+  b.run(100000);
+  stopper.join();
+  CHECK(b.steps_done() < 100000);
+}
+
+TEST_CASE("bench: NaN injection -> numerics_error (test 12)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  c.inject_nan_at_step = 5;
+  c.inject_nan_i = 10;
+  c.inject_nan_j = 10;
+  bench b(c);
+  try {
+    b.run(100);
+    FAIL("expected numerics_error");
+  } catch (const numerics_error& e) {
+    CHECK(e.step() == 5);
+    CHECK(e.node_i() == 10);
+    CHECK(e.node_j() == 10);
+  }
+}
+
+TEST_CASE("bench: C8 — threads/areas mismatch, no deadlock") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+
+  // threads = 8, areas = 2x2 (4) — потоков больше, чем областей.
+  c.threads = 8;
+  c.area_rows = 2;
+  c.area_cols = 2;
+  bench b1(c);
+  b1.run(5);
+  CHECK(b1.steps_done() == 5);
+
+  // threads = 2, areas = 4x4 (16) — областей больше, чем потоков.
+  c.threads = 2;
+  c.area_rows = 4;
+  c.area_cols = 4;
+  bench b2(c);
+  b2.run(5);
+  CHECK(b2.steps_done() == 5);
 }
