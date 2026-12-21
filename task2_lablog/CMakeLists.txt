@@ -13,6 +13,7 @@ add_executable(lablog_tests
   tests/test_journal.cpp
   tests/test_logger.cpp
   tests/test_summary.cpp
+  tests/test_lru_iter.cpp
 )
 target_link_libraries(lablog_tests PRIVATE lablog)
 target_include_directories(lablog_tests PRIVATE
