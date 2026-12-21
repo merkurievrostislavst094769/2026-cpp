@@ -13,3 +13,4 @@ include(cmake/Sanitizers.cmake)
 enable_testing()
 
 add_subdirectory(task1_jilog)
+add_subdirectory(task2_lablog)
