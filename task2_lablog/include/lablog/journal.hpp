@@ -24,16 +24,22 @@ class journal {
   explicit journal(const std::filesystem::path& dir);
 
   void append(const operation& op);
-  const std::vector<operation>& operations() const noexcept { return ops_; }
+  const std::vector<operation>& operations() const noexcept {
+    return ops_;
+  }
   std::size_t file_size() const;
-  const std::filesystem::path& path() const noexcept { return path_; }
+  const std::filesystem::path& path() const noexcept {
+    return path_;
+  }
   std::size_t truncate_to_last_valid();
 
   // Обрезать файл до заголовка (16 байт). Используется после summary().
   void truncate_to_header();
 
   // Тестовый хук: обрывать append после N байт (0 = выключен).
-  void set_fail_after_bytes(std::size_t n) { fail_after_bytes_ = n; }
+  void set_fail_after_bytes(std::size_t n) {
+    fail_after_bytes_ = n;
+  }
 
   // Перезаписать файл журнала: заголовок + операции (атомарно через
   // temp-файл + fsync + rename). Используется в compact() и summary()
@@ -56,8 +62,7 @@ class journal {
 
   void ensure_header();
   void load();
-  void append_raw(std::uint32_t len, std::uint32_t fletcher,
-                  const std::string& payload);
+  void append_raw(std::uint32_t len, std::uint32_t fletcher, const std::string& payload);
 };
 
 }  // namespace lablog

@@ -1,11 +1,10 @@
-#include "doctest/doctest.h"
-
 #include <cstdint>
 #include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "doctest/doctest.h"
 #include "lablog/logger.hpp"
 
 using namespace lablog;
@@ -37,7 +36,9 @@ struct rng {
     state = x;
     return x * 0x2545F4914F6CDD1DULL;
   }
-  std::size_t next_index(std::size_t n) { return static_cast<std::size_t>(next() % n); }
+  std::size_t next_index(std::size_t n) {
+    return static_cast<std::size_t>(next() % n);
+  }
 };
 
 }  // namespace

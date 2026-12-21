@@ -1,7 +1,6 @@
-#include "doctest/doctest.h"
-
 #include <filesystem>
 
+#include "doctest/doctest.h"
 #include "lablog/logger.hpp"
 
 using namespace lablog;
@@ -55,7 +54,7 @@ TEST_CASE("summary: old summary + journal overlay") {
     logger lg(td.path);
     lg.record("a", {1});
     lg.record("b", {2});
-    lg.summary();  // summary: a=1, b=2; журнал пуст
+    lg.summary();   // summary: a=1, b=2; журнал пуст
     lg.erase("a");  // tombstone в журнале
     lg.record("c", {3});
   }

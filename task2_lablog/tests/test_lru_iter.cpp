@@ -1,7 +1,6 @@
-#include "doctest/doctest.h"
-
 #include <filesystem>
 
+#include "doctest/doctest.h"
 #include "lablog/logger.hpp"
 
 using namespace lablog;
@@ -96,8 +95,7 @@ TEST_CASE("iterator: prefix range (S = 0)") {
   lg.record("pre_b", {2});
   lg.record("other", {3});
   std::vector<std::string> labels;
-  for (auto it = lg.begin_with_prefix("pre_"); it != lg.end_with_prefix("pre_");
-       ++it) {
+  for (auto it = lg.begin_with_prefix("pre_"); it != lg.end_with_prefix("pre_"); ++it) {
     labels.push_back(it->first);
   }
   CHECK(labels == std::vector<std::string>{"pre_a", "pre_b"});

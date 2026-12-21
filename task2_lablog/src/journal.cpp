@@ -1,11 +1,11 @@
 #include "lablog/journal.hpp"
 
-#include <cerrno>
-#include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 
@@ -27,10 +27,8 @@ void put_u32(std::string& out, std::uint32_t v) {
 }
 
 std::uint32_t get_u32(const unsigned char* p) {
-  return static_cast<std::uint32_t>(p[0]) |
-         (static_cast<std::uint32_t>(p[1]) << 8) |
-         (static_cast<std::uint32_t>(p[2]) << 16) |
-         (static_cast<std::uint32_t>(p[3]) << 24);
+  return static_cast<std::uint32_t>(p[0]) | (static_cast<std::uint32_t>(p[1]) << 8) |
+         (static_cast<std::uint32_t>(p[2]) << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
 }
 
 void put_i32(std::string& out, std::int32_t v) {
@@ -128,8 +126,7 @@ void journal::ensure_header() {
 void journal::load() {
   std::ifstream in(path_, std::ios::binary);
   if (!in) throw io_error("lablog: cannot open journal.bin", errno);
-  std::string data((std::istreambuf_iterator<char>(in)),
-                   std::istreambuf_iterator<char>());
+  std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   if (data.size() < kHeaderSize) {
     throw corrupt_error("lablog: journal header truncated", 0);
   }
@@ -139,8 +136,7 @@ void journal::load() {
       throw corrupt_error("lablog: bad magic", 0);
     }
   }
-  std::uint32_t ver =
-      get_u32(reinterpret_cast<const unsigned char*>(data.data() + 4));
+  std::uint32_t ver = get_u32(reinterpret_cast<const unsigned char*>(data.data() + 4));
   if (ver != kVersion) {
     throw unknown_version("lablog: unknown journal version", 4);
   }
@@ -174,8 +170,7 @@ void journal::load() {
   // Хвост (если есть) не применяем — valid_end_ указывает конец валидной части.
 }
 
-void journal::append_raw(std::uint32_t len, std::uint32_t fletcher,
-                         const std::string& payload) {
+void journal::append_raw(std::uint32_t len, std::uint32_t fletcher, const std::string& payload) {
   std::string record;
   put_u32(record, len);
   put_u32(record, fletcher);
@@ -190,9 +185,7 @@ void journal::append_raw(std::uint32_t len, std::uint32_t fletcher,
     std::size_t remaining = record.size() - written;
     if (fail_after_bytes_ > 0 && written + remaining > fail_after_bytes_) {
       // Обрываем запись после fail_after_bytes_ байт.
-      std::size_t can = (written < fail_after_bytes_)
-                            ? (fail_after_bytes_ - written)
-                            : 0;
+      std::size_t can = (written < fail_after_bytes_) ? (fail_after_bytes_ - written) : 0;
       if (can > 0) {
         ssize_t n = ::write(fd, record.data() + written, can);
         (void)n;
@@ -313,8 +306,7 @@ std::vector<operation> journal::read_operations(const std::filesystem::path& fil
   check_header(file);
   std::ifstream in(file, std::ios::binary);
   if (!in) throw io_error("lablog: cannot open file", errno);
-  std::string data((std::istreambuf_iterator<char>(in)),
-                   std::istreambuf_iterator<char>());
+  std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   std::vector<operation> result;
   std::size_t pos = kHeaderSize;
   while (pos + 8 <= data.size()) {

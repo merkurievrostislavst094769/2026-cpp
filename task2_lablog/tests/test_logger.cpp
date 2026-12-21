@@ -1,7 +1,6 @@
-#include "doctest/doctest.h"
-
 #include <filesystem>
 
+#include "doctest/doctest.h"
 #include "lablog/logger.hpp"
 
 using namespace lablog;

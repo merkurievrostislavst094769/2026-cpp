@@ -10,17 +10,15 @@ std::uint32_t fletcher32(std::string_view data) {
 
   // Пары байтов как 16-битные слова little-endian (первый байт — младший).
   while (i + 1 < n) {
-    std::uint16_t word = static_cast<std::uint16_t>(
-        static_cast<unsigned char>(data[i]) |
-        (static_cast<unsigned char>(data[i + 1]) << 8));
+    std::uint16_t word = static_cast<std::uint16_t>(static_cast<unsigned char>(data[i]) |
+                                                    (static_cast<unsigned char>(data[i + 1]) << 8));
     sum1 += word;
     sum2 += sum1;
     i += 2;
   }
   // Нечётный последний байт дополняется 0x00 (старший байт слова).
   if (i < n) {
-    std::uint16_t word = static_cast<std::uint16_t>(
-        static_cast<unsigned char>(data[i]));
+    std::uint16_t word = static_cast<std::uint16_t>(static_cast<unsigned char>(data[i]));
     sum1 += word;
     sum2 += sum1;
   }

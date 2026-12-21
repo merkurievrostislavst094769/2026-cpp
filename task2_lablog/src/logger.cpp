@@ -1,10 +1,11 @@
 #include "lablog/logger.hpp"
-#include "lablog/fletcher.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <utility>
+
+#include "lablog/fletcher.hpp"
 
 namespace lablog {
 
@@ -20,7 +21,9 @@ void put_u32(std::string& out, std::uint32_t v) {
   out.push_back(static_cast<char>((v >> 24) & 0xFF));
 }
 
-std::size_t value_bytes(const value_t& v) { return 4 + v.size() * 4; }
+std::size_t value_bytes(const value_t& v) {
+  return 4 + v.size() * 4;
+}
 
 }  // namespace
 
@@ -109,8 +112,7 @@ std::vector<label_t> logger::collect_labels() const {
       if (op.op_kind == operation::kind::record) {
         result.push_back(op.label);
       } else {
-        result.erase(std::remove(result.begin(), result.end(), op.label),
-                     result.end());
+        result.erase(std::remove(result.begin(), result.end(), op.label), result.end());
       }
     }
   }
@@ -118,8 +120,7 @@ std::vector<label_t> logger::collect_labels() const {
     if (op.op_kind == operation::kind::record) {
       result.push_back(op.label);
     } else {
-      result.erase(std::remove(result.begin(), result.end(), op.label),
-                   result.end());
+      result.erase(std::remove(result.begin(), result.end(), op.label), result.end());
     }
   }
   std::sort(result.begin(), result.end());
@@ -131,8 +132,7 @@ std::size_t logger::size() const {
   return collect_labels().size();
 }
 
-std::optional<value_t> logger::record(const label_t& label,
-                                       const value_t& value) {
+std::optional<value_t> logger::record(const label_t& label, const value_t& value) {
   // prev ищем ДО append: иначе read_from_disk увидит только что
   // добавленную запись и вернёт её как «прежнее значение».
   std::optional<value_t> prev;

@@ -31,7 +31,9 @@ class logger {
   std::optional<value_t> erase(const label_t& label);
 
   std::size_t size() const;
-  std::size_t journal_size() const { return journal_.file_size(); }
+  std::size_t journal_size() const {
+    return journal_.file_size();
+  }
 
   void summary();
   void compact();
@@ -55,8 +57,7 @@ class logger {
 
    private:
     friend class logger;
-    iterator(const logger* owner, std::shared_ptr<std::vector<label_t>> labels,
-             std::size_t index)
+    iterator(const logger* owner, std::shared_ptr<std::vector<label_t>> labels, std::size_t index)
         : owner_(owner), labels_(std::move(labels)), index_(index) {}
 
     const logger* owner_ = nullptr;
@@ -71,7 +72,9 @@ class logger {
   iterator begin_with_prefix(const std::string& prefix) const;
   iterator end_with_prefix(const std::string& prefix) const;
 
-  const std::filesystem::path& dir() const noexcept { return dir_; }
+  const std::filesystem::path& dir() const noexcept {
+    return dir_;
+  }
 
  private:
   std::filesystem::path dir_;

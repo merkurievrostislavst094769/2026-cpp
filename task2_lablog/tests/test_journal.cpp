@@ -1,8 +1,7 @@
-#include "doctest/doctest.h"
-
 #include <filesystem>
 #include <fstream>
 
+#include "doctest/doctest.h"
 #include "lablog/journal.hpp"
 
 using namespace lablog;
@@ -24,8 +23,7 @@ struct temp_dir {
 
 std::string read_file(const std::filesystem::path& p) {
   std::ifstream in(p, std::ios::binary);
-  return std::string((std::istreambuf_iterator<char>(in)),
-                     std::istreambuf_iterator<char>());
+  return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
 }  // namespace
