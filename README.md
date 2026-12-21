@@ -68,3 +68,56 @@
 ### Известные ограничения
 
 Будут дополняться по мере реализации.
+
+## Сборка и запуск тестов
+
+### Требования
+
+- GCC >= 12 или Clang >= 15
+- CMake >= 3.16
+- Стандарт: C++20
+
+### Сборка (Debug)
+
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+    cmake --build build -j
+
+### Сборка с санитайзерами (ASan + UBSan)
+
+    cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
+    cmake --build build-asan -j
+
+### Запуск тестов
+
+    ctest --test-dir build --output-on-failure
+
+### Сборка Release
+
+    cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-release -j
+
+## Стиль именования
+
+Проект придерживается стиля, заданного `.clang-format` (на основе Google):
+
+- `snake_case` — функции и переменные;
+- `CamelCase` — типы и классы;
+- `SCREAMING_SNAKE_CASE` — константы.
+
+Перед коммитом код форматируется целиком:
+
+    clang-format -i $(git ls-files '*.hpp' '*.cpp')
+
+## Тестовый фреймворк
+
+- **doctest** (заголовочный, MIT-лицензия).
+- Версия и лицензия указываются при подключении (`third_party/doctest/README`).
+- Единственная внешняя зависимость, без сетевых загрузок (никаких `FetchContent`).
+
+## Сборка без доступа в интернет
+
+Все зависимости находятся в репозитории. Команда:
+
+    cmake -S . -B build && cmake --build build
+
+должна проходить на чистой машине без сети.
