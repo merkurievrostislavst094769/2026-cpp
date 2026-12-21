@@ -14,6 +14,8 @@ add_executable(unit_tests
   tests/test_lexer.cpp
   tests/test_parser.cpp
   tests/test_writer.cpp
+  tests/test_oracle.cpp
+  tests/test_fuzzer.cpp
 )
 target_link_libraries(unit_tests PRIVATE jilog)
 target_include_directories(unit_tests PRIVATE
