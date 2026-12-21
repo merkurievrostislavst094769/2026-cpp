@@ -144,3 +144,39 @@ TEST_CASE("bench: KP (§4.1) — 12x9, 2 steps, nodes (5,4) and (0,4)") {
   // Узел (0, 4) — на границе, всегда 0.
   CHECK(b.field()[0 * 9 + 4] == 0.0);
 }
+
+TEST_CASE("bench: parallel matches serial bit-for-bit (test 4)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  const std::size_t w = 64, h = 48;
+  config c;
+  c.grid_w = w;
+  c.grid_h = h;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+
+  // Серийный (threads = 1).
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  bench serial(c);
+  serial.run(20);
+
+  // Параллельный (threads = 4, 2x2 области).
+  c.threads = 4;
+  c.area_rows = 2;
+  c.area_cols = 2;
+  bench parallel(c);
+  parallel.run(20);
+
+  const auto& sf = serial.field();
+  const auto& pf = parallel.field();
+  REQUIRE(sf.size() == pf.size());
+  for (std::size_t i = 0; i < sf.size(); ++i) {
+    CHECK(sf[i] == pf[i]);  // бит-в-бит
+  }
+  CHECK(serial.steps_done() == 20);
+  CHECK(parallel.steps_done() == 20);
+}
