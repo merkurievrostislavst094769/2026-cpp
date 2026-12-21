@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -63,6 +65,9 @@ class node {
   std::int64_t as_int() const;
   double as_double() const;
   const std::string& as_text() const;
+
+  std::size_t size() const;
+  const std::vector<std::pair<std::string, node>>& as_table_pairs() const;
 
   const node& operator[](std::size_t idx) const;
   const node& operator[](const std::string& key) const;

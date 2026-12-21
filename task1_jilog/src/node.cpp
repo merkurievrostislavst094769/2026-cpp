@@ -64,6 +64,21 @@ const std::string& node::as_text() const {
   return std::get<std::string>(value_);
 }
 
+std::size_t node::size() const {
+  if (kind_ == kind::list) {
+    return std::get<std::vector<node>>(value_).size();
+  }
+  if (kind_ == kind::table) {
+    return std::get<std::vector<std::pair<std::string, node>>>(value_).size();
+  }
+  throw type_error(kTypeErrorMsg);
+}
+
+const std::vector<std::pair<std::string, node>>& node::as_table_pairs() const {
+  if (kind_ != kind::table) throw type_error(kTypeErrorMsg);
+  return std::get<std::vector<std::pair<std::string, node>>>(value_);
+}
+
 const node& node::operator[](std::size_t idx) const {
   if (kind_ != kind::list) throw type_error(kTypeErrorMsg);
   const auto& v = std::get<std::vector<node>>(value_);
