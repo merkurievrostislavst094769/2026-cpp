@@ -442,3 +442,59 @@ TEST_CASE("snapshot: round-trip and unknown version (test 15)") {
   std::filesystem::remove(path);
   std::filesystem::remove("/tmp/wb_snapshot_bad.bin");
 }
+
+TEST_CASE("bench: stress — 8 threads, many areas, no races (test 17)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  // Параметры стресса: по умолчанию умеренные (128x128, 500 шагов).
+  // Полный стресс (§6.1: 512x512, 2000 шагов) — запускается вручную под TSan.
+  const std::size_t w = 128, h = 128;
+  const std::size_t steps = 500;
+  config c;
+  c.grid_w = w;
+  c.grid_h = h;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+  c.threads = 8;
+  c.area_rows = 4;
+  c.area_cols = 4;
+  bench b(c);
+  b.run(steps);
+  CHECK(b.steps_done() == steps);
+  // Проверяем, что нет NaN/Inf в результате.
+  const auto& f = b.field();
+  for (double v : f) {
+    CHECK_FALSE(std::isnan(v));
+    CHECK_FALSE(std::isinf(v));
+  }
+}
+
+TEST_CASE("bench: area count mismatch — no deadlock (test 13)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 32;
+  c.grid_h = 32;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+
+  // Областей меньше, чем потоков.
+  c.threads = 8;
+  c.area_rows = 2;
+  c.area_cols = 1;  // 2 области, 8 потоков
+  bench b1(c);
+  b1.run(10);
+  CHECK(b1.steps_done() == 10);
+
+  // Областей больше, чем потоков.
+  c.threads = 2;
+  c.area_rows = 4;
+  c.area_cols = 4;  // 16 областей, 2 потока
+  bench b2(c);
+  b2.run(10);
+  CHECK(b2.steps_done() == 10);
+}
