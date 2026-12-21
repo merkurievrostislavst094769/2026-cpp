@@ -101,8 +101,15 @@ journal::journal(const std::filesystem::path& dir) : dir_(dir) {
 }
 
 void journal::ensure_header() {
-  if (std::filesystem::exists(path_)) return;
-  // Создаём файл с заголовком.
+  // Если файла нет — создаём с заголовком.
+  // Если файл есть, но пустой (0 байт) — дописываем заголовок (§6.1 тест 10).
+  if (std::filesystem::exists(path_)) {
+    std::error_code ec;
+    auto sz = std::filesystem::file_size(path_, ec);
+    if (!ec && sz >= 16) return;  // заголовок уже есть
+    // 0 байт или меньше 16 — перезапишем заголовком.
+  }
+  // Создаём/перезаписываем файл с заголовком.
   std::string header;
   header.append(reinterpret_cast<const char*>(kMagic), 4);
   put_u32(header, kVersion);
