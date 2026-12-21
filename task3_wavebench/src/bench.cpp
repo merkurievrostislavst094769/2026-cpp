@@ -240,6 +240,13 @@ void bench::run(std::size_t max_steps) {
       ++steps_done_;
       check_nan_after_step(s);
       if (nan_detected_.load()) break;
+      // Автоматический снимок каждые K шагов (если задан каталог).
+      if (!cfg_.snapshot_dir.empty() && cfg_.snapshot_every > 0 &&
+          (steps_done_ % cfg_.snapshot_every) == 0) {
+        char name[64];
+        std::snprintf(name, sizeof(name), "/frame_%04zu.bin", steps_done_);
+        snapshot(cfg_.snapshot_dir + name);
+      }
     }
   }
   if (nan_detected_.load()) {

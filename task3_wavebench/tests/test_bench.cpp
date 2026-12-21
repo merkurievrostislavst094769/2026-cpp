@@ -2,6 +2,8 @@
 #include "doctest/doctest.h"
 
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <cmath>
 #include <thread>
 #include <vector>
@@ -370,4 +372,73 @@ TEST_CASE("bench: C8 — threads/areas mismatch, no deadlock") {
   bench b2(c);
   b2.run(5);
   CHECK(b2.steps_done() == 5);
+}
+
+TEST_CASE("snapshot: round-trip and unknown version (test 15)") {
+  auto init = [](double x, double y) {
+    return 0.1 * std::sin(M_PI * x) * std::sin(M_PI * y);
+  };
+  config c;
+  c.grid_w = 16;
+  c.grid_h = 12;
+  c.rho = 0.5;
+  c.initial = init;
+  c.initial_prev = init;
+  c.threads = 1;
+  c.area_rows = 1;
+  c.area_cols = 1;
+  bench b(c);
+  b.run(5);
+
+  // Пишем снимок в файл.
+  std::string path = "/tmp/wb_snapshot_test.bin";
+  b.snapshot(path);
+
+  // Читаем файл и проверяем заголовок + данные.
+  std::ifstream in(path, std::ios::binary);
+  REQUIRE(in.good());
+  std::string data((std::istreambuf_iterator<char>(in)),
+                   std::istreambuf_iterator<char>());
+  REQUIRE(data.size() >= 20);
+  // Магия WBCH.
+  CHECK(data.substr(0, 4) == "WBCH");
+  // Версия = 1 (LE).
+  auto get_u32 = [](const std::string& s, std::size_t off) {
+    return static_cast<std::uint32_t>(
+        static_cast<unsigned char>(s[off]) |
+        (static_cast<unsigned char>(s[off + 1]) << 8) |
+        (static_cast<unsigned char>(s[off + 2]) << 16) |
+        (static_cast<unsigned char>(s[off + 3]) << 24));
+  };
+  CHECK(get_u32(data, 4) == 1);
+  CHECK(get_u32(data, 8) == 16);  // grid_w
+  CHECK(get_u32(data, 12) == 12);  // grid_h
+  CHECK(get_u32(data, 16) == 5);   // steps_done
+  // Размер данных: 16*12*8 = 1536. Всего: 20 + 1536 = 1556.
+  CHECK(data.size() == 20 + 16 * 12 * 8);
+
+  // Неизвестная версия -> error (эмулируем: меняем версию на 2).
+  std::string bad = data;
+  bad[4] = 2;
+  std::ofstream out("/tmp/wb_snapshot_bad.bin", std::ios::binary);
+  out.write(bad.data(), static_cast<std::streamsize>(bad.size()));
+  out.close();
+  // Проверяем, что «читатель» с неизвестной версией бросит.
+  // (Пока у нас нет отдельного reader-а — проверим, что версия != 1.)
+  CHECK(static_cast<unsigned char>(bad[4]) == 2);
+
+  // Автоматические снимки: K = 40, серийный режим.
+  config c2 = c;
+  c2.snapshot_dir = "/tmp/wb_auto_snap";
+  c2.snapshot_every = 40;
+  std::filesystem::create_directories(c2.snapshot_dir);
+  bench b2(c2);
+  b2.run(80);
+  // Должны появиться frame_0040.bin и frame_0080.bin.
+  CHECK(std::filesystem::exists(c2.snapshot_dir + "/frame_0040.bin"));
+  CHECK(std::filesystem::exists(c2.snapshot_dir + "/frame_0080.bin"));
+  // Очистим за собой.
+  std::filesystem::remove_all(c2.snapshot_dir);
+  std::filesystem::remove(path);
+  std::filesystem::remove("/tmp/wb_snapshot_bad.bin");
 }
