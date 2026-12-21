@@ -13,7 +13,7 @@
 namespace lablog {
 
 struct config {
-  std::size_t ram_limit = 1024 * 1024;  // лимит ОЗУ (для LRU, позже)
+  std::size_t ram_limit = 1024 * 1024;
 };
 
 class logger {
@@ -26,6 +26,12 @@ class logger {
 
   std::size_t size() const noexcept { return mem_.size(); }
   std::size_t journal_size() const { return journal_.file_size(); }
+
+  // Полный снимок состояния в файл-сводку + обрезка журнала до заголовка.
+  void summary();
+
+  // Уплотнение: перезаписать журнал живыми метками (без истории/tombstone).
+  void compact();
 
   const std::filesystem::path& dir() const noexcept { return dir_; }
 

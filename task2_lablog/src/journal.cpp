@@ -228,3 +228,95 @@ std::size_t journal::truncate_to_last_valid() {
 }
 
 }  // namespace lablog
+
+// ---------- дополнительные методы (summary/compact) ----------
+
+namespace lablog {
+
+void journal::truncate_to_header() {
+  std::error_code ec;
+  std::filesystem::resize_file(path_, kHeaderSize, ec);
+  if (ec) throw io_error("lablog: truncate to header failed", errno);
+  ops_.clear();
+  valid_end_ = kHeaderSize;
+}
+
+void journal::rewrite_with(const std::vector<operation>& ops) {
+  // Пишем во временный файл: заголовок + записи.
+  std::filesystem::path tmp = path_;
+  tmp += ".tmp";
+  std::string data;
+  data.append(reinterpret_cast<const char*>(kMagic), 4);
+  put_u32(data, kVersion);
+  data.append(8, '\0');
+  for (const auto& op : ops) {
+    std::string payload = encode_operation(op);
+    std::uint32_t fletcher = fletcher32(payload);
+    put_u32(data, static_cast<std::uint32_t>(payload.size()));
+    put_u32(data, fletcher);
+    data += payload;
+  }
+  {
+    std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+    if (!out) throw io_error("lablog: cannot create temp journal", errno);
+    out.write(data.data(), static_cast<std::streamsize>(data.size()));
+    out.flush();
+    if (!out) throw io_error("lablog: cannot write temp journal", errno);
+  }
+  // fsync временного файла (открываем через POSIX для fsync).
+  int fd = ::open(tmp.c_str(), O_RDONLY);
+  if (fd >= 0) {
+    ::fsync(fd);
+    ::close(fd);
+  }
+  // rename атомарно поверх journal.bin.
+  if (std::rename(tmp.c_str(), path_.c_str()) != 0) {
+    throw io_error("lablog: rename failed", errno);
+  }
+  ops_ = ops;
+  valid_end_ = data.size();
+}
+
+void journal::check_header(const std::filesystem::path& file) {
+  std::ifstream in(file, std::ios::binary);
+  if (!in) throw io_error("lablog: cannot open file", errno);
+  std::string header(16, '\0');
+  in.read(header.data(), 16);
+  if (in.gcount() < 16) {
+    throw corrupt_error("lablog: header truncated", 0);
+  }
+  for (int i = 0; i < 4; ++i) {
+    if (static_cast<unsigned char>(header[i]) != kMagic[i]) {
+      throw corrupt_error("lablog: bad magic", 0);
+    }
+  }
+  std::uint32_t ver = get_u32(reinterpret_cast<const unsigned char*>(header.data() + 4));
+  if (ver != kVersion) {
+    throw unknown_version("lablog: unknown version", 4);
+  }
+}
+
+std::vector<operation> journal::read_operations(const std::filesystem::path& file) {
+  check_header(file);
+  std::ifstream in(file, std::ios::binary);
+  if (!in) throw io_error("lablog: cannot open file", errno);
+  std::string data((std::istreambuf_iterator<char>(in)),
+                   std::istreambuf_iterator<char>());
+  std::vector<operation> result;
+  std::size_t pos = kHeaderSize;
+  while (pos + 8 <= data.size()) {
+    std::uint32_t len = get_u32(reinterpret_cast<const unsigned char*>(data.data() + pos));
+    std::uint32_t stored = get_u32(reinterpret_cast<const unsigned char*>(data.data() + pos + 4));
+    std::size_t payload_pos = pos + 8;
+    if (payload_pos + len > data.size()) break;
+    std::string payload = data.substr(payload_pos, len);
+    if (fletcher32(payload) != stored) break;
+    operation op;
+    if (!decode_operation(payload, op)) break;
+    result.push_back(std::move(op));
+    pos = payload_pos + len;
+  }
+  return result;
+}
+
+}  // namespace lablog

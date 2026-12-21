@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
-#include <variant>
 #include <vector>
 
 #include "lablog/errors.hpp"
@@ -12,7 +11,6 @@
 
 namespace lablog {
 
-// Одна операция журнала (payload).
 struct operation {
   enum class kind { record, erase };
   kind op_kind;
@@ -20,47 +18,37 @@ struct operation {
   value_t value;  // для erase — пусто
 };
 
-// Заголовок файла журнала: 16 байт.
-struct journal_header {
-  std::uint32_t version = 1;
-  // магия и reserved — фиксированные, см. journal.cpp
-};
-
-// Файл журнала: append-запись с Fletcher-32, чтение с проверкой,
-// восстановление при обрыве хвоста.
+// Заголовок файла журнала: 16 байт (магия LABL + версия u32 + 8 reserved).
 class journal {
  public:
-  // Открыть/создать journal.bin в каталоге dir.
-  // Если файла нет — создаём с заголовком.
-  // Если файл есть — проверяем заголовок и читаем все валидные записи
-  // (операции возвращаются в порядке следования).
   explicit journal(const std::filesystem::path& dir);
 
-  // Дописать операцию. Бросает io_error при ошибке записи.
-  // F = 0: fsync после каждой записи.
   void append(const operation& op);
-
-  // Все валидные операции, прочитанные при открытии / после append.
-  // (для восстановления состояния в памяти)
-  const std::vector<operation>& operations() const noexcept {
-    return ops_;
-  }
-
-  // Размер файла journal.bin (байт).
+  const std::vector<operation>& operations() const noexcept { return ops_; }
   std::size_t file_size() const;
-
-  // Путь к journal.bin.
   const std::filesystem::path& path() const noexcept { return path_; }
-
-  // Обрезать файл до последней валидной записи (после восстановления).
-  // Возвращает новый размер файла.
   std::size_t truncate_to_last_valid();
+
+  // Обрезать файл до заголовка (16 байт). Используется после summary().
+  void truncate_to_header();
+
+  // Перезаписать файл журнала: заголовок + операции (атомарно через
+  // temp-файл + fsync + rename). Используется в compact() и summary()
+  // для перезаписи.
+  void rewrite_with(const std::vector<operation>& ops);
+
+  // Прочитать операции из произвольного файла того же формата
+  // (journal.bin или summary.bin). Бросает corrupt_error/unknown_version.
+  static std::vector<operation> read_operations(const std::filesystem::path& file);
+
+  // Проверить/прочитать заголовок файла; бросает при несоответствии.
+  static void check_header(const std::filesystem::path& file);
 
  private:
   std::filesystem::path dir_;
   std::filesystem::path path_;
   std::vector<operation> ops_;
-  std::size_t valid_end_ = 16;  // смещение конца последней валидной записи
+  std::size_t valid_end_ = 16;
 
   void ensure_header();
   void load();
