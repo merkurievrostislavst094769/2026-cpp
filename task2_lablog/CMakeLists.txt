@@ -14,6 +14,8 @@ add_executable(lablog_tests
   tests/test_logger.cpp
   tests/test_summary.cpp
   tests/test_lru_iter.cpp
+  tests/test_oracle.cpp
+  tests/test_crash.cpp
 )
 target_link_libraries(lablog_tests PRIVATE lablog)
 target_include_directories(lablog_tests PRIVATE

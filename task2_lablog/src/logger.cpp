@@ -26,6 +26,7 @@ std::size_t value_bytes(const value_t& v) { return 4 + v.size() * 4; }
 
 logger::logger(std::filesystem::path dir, config cfg)
     : dir_(std::move(dir)), cfg_(cfg), journal_(dir_) {
+  journal_.set_fail_after_bytes(cfg_.fail_after_bytes);
   std::filesystem::path summary_path = dir_ / "summary.bin";
   if (std::filesystem::exists(summary_path)) {
     auto ops = journal::read_operations(summary_path);
@@ -132,12 +133,8 @@ std::size_t logger::size() const {
 
 std::optional<value_t> logger::record(const label_t& label,
                                        const value_t& value) {
-  operation op;
-  op.op_kind = operation::kind::record;
-  op.label = label;
-  op.value = value;
-  journal_.append(op);
-
+  // prev ищем ДО append: иначе read_from_disk увидит только что
+  // добавленную запись и вернёт её как «прежнее значение».
   std::optional<value_t> prev;
   auto it = mem_.find(label);
   if (it != mem_.end()) {
@@ -145,6 +142,12 @@ std::optional<value_t> logger::record(const label_t& label,
   } else {
     prev = read_from_disk(label);
   }
+
+  operation op;
+  op.op_kind = operation::kind::record;
+  op.label = label;
+  op.value = value;
+  journal_.append(op);
 
   mem_[label] = value;
   touch(label);
@@ -162,8 +165,8 @@ std::optional<value_t> logger::read(const label_t& label) const {
 }
 
 std::optional<value_t> logger::erase(const label_t& label) {
-  auto it = mem_.find(label);
   std::optional<value_t> prev;
+  auto it = mem_.find(label);
   if (it != mem_.end()) {
     prev = it->second;
   } else {

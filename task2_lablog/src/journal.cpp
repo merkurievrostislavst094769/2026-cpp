@@ -187,7 +187,20 @@ void journal::append_raw(std::uint32_t len, std::uint32_t fletcher,
   }
   std::size_t written = 0;
   while (written < record.size()) {
-    ssize_t n = ::write(fd, record.data() + written, record.size() - written);
+    std::size_t remaining = record.size() - written;
+    if (fail_after_bytes_ > 0 && written + remaining > fail_after_bytes_) {
+      // Обрываем запись после fail_after_bytes_ байт.
+      std::size_t can = (written < fail_after_bytes_)
+                            ? (fail_after_bytes_ - written)
+                            : 0;
+      if (can > 0) {
+        ssize_t n = ::write(fd, record.data() + written, can);
+        (void)n;
+      }
+      ::close(fd);
+      throw io_error("lablog: injected write failure", EIO);
+    }
+    ssize_t n = ::write(fd, record.data() + written, remaining);
     if (n < 0) {
       int e = errno;
       ::close(fd);

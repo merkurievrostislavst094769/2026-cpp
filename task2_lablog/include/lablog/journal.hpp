@@ -32,6 +32,9 @@ class journal {
   // Обрезать файл до заголовка (16 байт). Используется после summary().
   void truncate_to_header();
 
+  // Тестовый хук: обрывать append после N байт (0 = выключен).
+  void set_fail_after_bytes(std::size_t n) { fail_after_bytes_ = n; }
+
   // Перезаписать файл журнала: заголовок + операции (атомарно через
   // temp-файл + fsync + rename). Используется в compact() и summary()
   // для перезаписи.
@@ -49,6 +52,7 @@ class journal {
   std::filesystem::path path_;
   std::vector<operation> ops_;
   std::size_t valid_end_ = 16;
+  std::size_t fail_after_bytes_ = 0;
 
   void ensure_header();
   void load();

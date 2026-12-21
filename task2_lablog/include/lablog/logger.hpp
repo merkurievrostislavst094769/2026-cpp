@@ -17,6 +17,9 @@ namespace lablog {
 
 struct config {
   std::size_t ram_limit = 1024 * 1024;
+  // Тестовый хук: если > 0, append обрывает запись после N байт
+  // и бросает io_error (для краш-инъекции §6.3).
+  std::size_t fail_after_bytes = 0;
 };
 
 class logger {
